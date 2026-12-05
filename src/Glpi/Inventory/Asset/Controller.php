@@ -38,6 +38,7 @@ namespace Glpi\Inventory\Asset;
 use Glpi\Inventory\Conf;
 use Item_DeviceControl;
 use PCIVendor;
+use stdClass;
 
 class Controller extends Device
 {
@@ -80,12 +81,30 @@ class Controller extends Device
         return $this->data;
     }
 
+    public static function getInventoryIdentifier(stdClass $controller): string
+    {
+        $pnp_device_id = self::normalizePnpDeviceId((string) ($controller->pnpdeviceid ?? ''));
+        if ($pnp_device_id !== '') {
+            return 'pnpdeviceid:' . $pnp_device_id;
+        }
+
+        $pci_slot = self::normalizePciSlot((string) ($controller->pcislot ?? ''));
+        if ($pci_slot !== '') {
+            return 'pcislot:' . $pci_slot;
+        }
+
+        return (string) ($controller->name ?? '');
+    }
+
     public function handle()
     {
         $data = $this->data;
 
         foreach ($data as $k => $asset) {
-            if (property_exists($asset, 'name') && isset($this->extra_data['ignored'][$asset->name])) {
+            if (
+                isset($this->extra_data['ignored'][self::getInventoryIdentifier($asset)])
+                || isset($this->extra_data['ignored'][$asset->name ?? ''])
+            ) {
                 unset($data[$k]);
             }
         }

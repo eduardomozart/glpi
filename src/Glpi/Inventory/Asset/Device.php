@@ -45,6 +45,20 @@ use function Safe\strtotime;
 
 abstract class Device extends InventoryAsset
 {
+    protected static function normalizePnpDeviceId(string $pnp_device_id): string
+    {
+        return str_replace('\\\\', '\\', strtolower(trim($pnp_device_id)));
+    }
+
+    protected static function normalizePciSlot(string $pci_slot): string
+    {
+        $pci_slot = strtolower(trim($pci_slot));
+        if (!preg_match('/^(?:[0-9a-f]{4}:)?[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/D', $pci_slot)) {
+            return '';
+        }
+        return strlen($pci_slot) === 7 ? '0000:' . $pci_slot : $pci_slot;
+    }
+
     /**
      * Get existing entries from database
      *
